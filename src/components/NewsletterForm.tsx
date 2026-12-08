@@ -112,7 +112,7 @@ export default function NewsletterForm() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder={COPY.newsletter.placeholder}
-            aria-label={COPY.newsletter.placeholder}
+            aria-label={COPY.newsletter.emailLabel}
             autoComplete="email"
             className="h-11 w-full min-w-0 flex-1 rounded-[10px] border border-line-soft bg-cream px-3.5 text-sm text-ink placeholder:text-mute focus:border-mint focus:outline-none"
           />

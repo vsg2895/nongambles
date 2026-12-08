@@ -146,19 +146,33 @@ export const COPY = {
   newsletter: {
     title: "When Terms Get Worse, You'll Know",
     subtitle: 'One email when an offer\u2019s playthrough or cap changes — and when a new one clears the bar.',
-    placeholder: 'Email for the bonus breakdowns',
+    // What you GET, not what we produce. "Email for the bonus breakdowns" named
+    // our own output and read as a filing instruction rather than an offer —
+    // and at 30 characters it was already the longest placeholder on the
+    // network, in a field that is barely 200px wide once the Subscribe button
+    // takes its share at phone width.
+    placeholder: 'Email for new bonus offers',
+    // The field's ACCESSIBLE NAME, separate from the placeholder above. A
+    // placeholder is NOT a label: it disappears on the first keystroke, so
+    // this is the only name the field has once somebody starts typing — and
+    // it should name the field, not do the selling the placeholder does.
+    emailLabel: 'Email address',
     button: 'Subscribe',
     // Shown while the address is being checked. The subscribe request now
     // waits on a live address-validation call, so the button has to say so
     // rather than just dimming for a second or two.
     checking: 'Checking…',
-        // The spam line is NOT optional wording. This is a double opt-in list: an
+    // The spam line is NOT optional wording. This is a double opt-in list: an
     // unconfirmed subscriber never receives anything again, and the verify mail
     // is the single most likely message to be filtered — new sender, one link,
     // no history. Telling people where to look is the difference between a
     // signup and a dead row.
+    //
+    // Says what they GET, matching the placeholder: this is the moment someone
+    // has to be persuaded to leave the page and go looking in their inbox, so
+    // it names the reward rather than our output.
     success:
-      'Nearly there — confirm the link in your inbox to get the bonus breakdowns. '
+      'Almost there — confirm the link in your inbox to start getting new bonus offers. '
       + 'If you cannot see it, check spam or junk.',
     // Shown when the API reports email_sent=false — the site is still
     // collecting addresses but its sending is switched off in the admin.
