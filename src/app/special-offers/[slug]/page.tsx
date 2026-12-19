@@ -191,21 +191,83 @@ export default async function SpecialOfferDetailPage({ params }: Props) {
   // link gets the Claim button — the same rule as before, in one place.
   const showClaim = !offer.terms?.expired && claimable && !!offer.affiliate_url
 
-  /** Both CTAs render, so the pair can be sized as one. See the row below. */
-  const pairedCtas = showClaim && !!offer.casino
-  const facts: Array<[string, string]> = (
-    [
-      ['Bonus', offer.bonuses],
-      ['Wagering', offer.terms?.wagering_requirement ?? null],
-      ['Min deposit', offer.terms?.min_deposit ?? null],
-    ] as Array<[string, string | null]>
-  ).filter((f): f is [string, string] => !!f[1]?.trim())
 
   // "More <type>": other offers of the same bonus type, from the same cached
   // endpoint /bonuses/<slug> renders. A failure only drops the section.
   const moreOffers = offer.bonus_category_slug
     ? ((await getBonusCategory(offer.bonus_category_slug))?.offers ?? []).filter((o) => o.id !== offer.id).slice(0, 3)
     : []
+
+  /** The line above the title: what kind of offer it is, and whose. */
+  const kicker = [offer.bonus_category_name, offer.casino?.name].filter(Boolean).join(' · ')
+
+  /**
+   * A claim button says WHAT IT GIVES, and no more: "Claim 100 Free Spins"
+   * (owner's call, 2026-12-19). It can only come from `bonuses`, which is a sentence an
+   * editor wrote and not a field with a shape: its first clause, and only
+   * while that is short enough to stay on one line inside a button. Anything
+   * longer falls back to this site's own standing claim label.
+   */
+  const bonusHeadline = (offer.bonuses ?? '')
+    .split(/[.·|]/)[0]
+    // Everything from here on is a CONDITION, not the prize — "for
+    // Registration", "on your first deposit" — and it is what pushed the
+    // button onto two lines.
+    .split(/\s+(?:for|on|upon|after|when|with)\s+/i)[0]
+    .trim()
+  const claimLabel = bonusHeadline !== '' && bonusHeadline.length <= 28
+    ? `Claim ${bonusHeadline}`
+    : COPY.specialOffers.claim
+
+  /**
+   * The line under the button. Only facts we hold.
+   *
+   * The mockup reads "No deposit · takes about 2 minutes · T&Cs apply · 18+".
+   * "No deposit" and "two minutes" are claims about an operator's signup flow
+   * this API cannot support — `min_deposit` null means NOT STATED, which is
+   * not the same as none — so the deposit clause appears only when there is a
+   * figure to print, and the invented timing never does.
+   */
+  const microcopy = [
+    offer.terms?.min_deposit?.trim() ? `Min deposit ${offer.terms.min_deposit.trim()}` : null,
+    'T&Cs apply',
+    '18+',
+  ].filter((p): p is string => p !== null).join(' · ')
+
+  const bonusCode = offer.terms?.bonus_code?.trim() ?? ''
+
+  /** "Claim it in 3 steps" — written from the operator's name and whether a
+      bonus code exists; everything else is true of every offer here. */
+  const steps: Array<{ title: string; body: string }> = [
+    {
+      title: `Open ${offer.casino?.name ?? 'the casino'}`,
+      body: 'Use the button above, so the offer is tied to the account you create.',
+    },
+    {
+      title: 'Register and verify your email',
+      body: 'The casino confirms the address before it credits anything.',
+    },
+    bonusCode !== ''
+      ? {
+          title: `Enter the code ${bonusCode}`,
+          body: 'Add it where the casino asks for a bonus code, before you finish the claim.',
+        }
+      : {
+          title: 'Claim it in your account',
+          body: 'The bonus appears in your account once the casino has approved the claim.',
+        },
+  ]
+
+  /** Whether Key terms has anything to put in it — a heading over an empty
+      card reads as terms withheld rather than terms never stated. */
+  const hasTerms = !!offer.terms && (
+    !!offer.terms.wagering_requirement?.trim() ||
+    !!offer.terms.min_deposit?.trim() ||
+    !!offer.terms.max_cashout?.trim() ||
+    !!offer.terms.bonus_code?.trim() ||
+    !!offer.terms.terms_url ||
+    !!offer.terms.expires_at
+  )
 
   return (
     <>
@@ -215,144 +277,133 @@ export default async function SpecialOfferDetailPage({ params }: Props) {
 
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(graph) }} />
 
-      <main className="mx-auto max-w-[1200px] px-4">
+      <main className="mx-auto max-w-[1200px] px-4 pb-4">
         <nav aria-label="Breadcrumb" className="flex flex-wrap gap-2 pt-[22px] font-mono text-xs text-mute">
           <Link href="/" className="-my-3 inline-block py-3 hover:text-mint">Home</Link>/<Link href="/special-offers" className="-my-3 inline-block py-3 hover:text-mint">Special Offers</Link>/<span className="text-fg-2">{offer.title}</span>
         </nav>
 
-        {/* The banner, laid out as on winpalack: the artwork whole (object-contain)
-            in a 16:6 frame straight under the breadcrumb, and nothing at all for
-            an offer without artwork. `preload` + `fetchPriority`, not `priority`: in
-            Next 16 `priority` emits the preload at the browser's default Low
-            priority, and this image is the mobile LCP. */}
+        {/* ── HERO ───────────────────────────────────────────────────────────
+            CENTRED, and the button is the whole point of it (owner's mockup,
+            2026-12-19): kicker, headline, ONE giant claim, the microcopy — and
+            the artwork BELOW it rather than above, which is the order this
+            page carried until today. A reader arriving from a listing has
+            already seen the artwork; what they came for is the headline and a
+            way to take it, and neither should be below the fold.
+
+            The column is narrower than the page on purpose. A centred headline
+            running the full measure is unreadable, and a centred button in the
+            middle of a 1200px row has nothing to sit against. */}
+        <section className="mx-auto max-w-[780px] pt-6 text-center sm:pt-8">
+          {kicker && <p className="font-mono text-xs uppercase tracking-[0.14em] text-amber">{kicker}</p>}
+
+          <h1 className="mt-4 font-display text-[clamp(30px,5vw,48px)] leading-[1.06] text-ink [overflow-wrap:anywhere]">{offer.title}</h1>
+
+          {/* An EXPIRED offer keeps its page — the URL stays valid and the
+              terms stay readable — but is never presented as claimable. */}
+          {offer.terms?.expired ? (
+            <p className="mx-auto mt-7 max-w-[560px] rounded-[10px] border border-line-soft bg-cream px-4 py-3 text-sm text-fg-2">
+              This offer ended
+              {offer.terms.expires_at ? (
+                <> on <time dateTime={offer.terms.expires_at}>{offer.terms.expires_at}</time></>
+              ) : null}
+              . It is no longer available to claim.{' '}
+              <Link href="/special-offers" className="underline underline-offset-4">
+                See current offers
+              </Link>
+            </p>
+          ) : showClaim ? (
+            <>
+              <a
+                href={offer.affiliate_url!}
+                target="_blank"
+                rel="nofollow sponsored noopener"
+                className="mt-6 inline-flex min-h-[60px] w-full items-center justify-center rounded-[10px] bg-mint px-10 text-[18px] font-semibold text-brand-ink transition-colors hover:bg-brand-soft sm:w-auto"
+              >
+                {claimLabel} <span aria-hidden className="ml-2">→</span>
+              </a>
+              <p className="mt-3 font-mono text-xs text-fg-2">{microcopy}</p>
+            </>
+          ) : null}
+
+          <p className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm text-ink">
+            <Stars rating={offer.rating} />
+            {offer.rating.toFixed(1)}
+            {offer.casino && (
+              <>
+                {' · Offer by '}
+                <Link href={`/casinos/${offer.casino.slug}`} className="font-semibold text-mint hover:text-brand-soft">{offer.casino.name}</Link>
+              </>
+            )}
+          </p>
+        </section>
+
         {banner && (
-          <div className="relative mt-[22px] aspect-[16/6] overflow-hidden rounded-2xl">
+          <div className="relative mx-auto mt-7 aspect-[16/7] max-w-[1000px] overflow-hidden rounded-2xl">
+            {/* `preload` + `fetchPriority`, not `priority`: in Next 16
+                `priority` emits the preload at the browser's default Low
+                priority, and this image is the mobile LCP. */}
             <Image src={banner} alt={offer.title} fill className="object-contain object-center" sizes={BANNER_SIZES} preload fetchPriority="high" />
           </div>
         )}
 
-        {/* CLAIM FIRST, straight under the artwork and above the title
-            (moved out of the "Before you claim" sheet 2026-12-16). The button
-            used to live only in that sheet, which is the side column from lg
-            and `order-first` below it — close to the top on a phone, but never
-            under the image, and on a desktop it was a screen down the right.
-            `items-stretch` below sm keeps the full-width button a phone wants. */}
-        {/* TWO BUTTONS, ONE WIDTH on a desktop (2026-12-18). They sat side
-            by side with `w-auto` each, so each was sized by its own label and
-            Claim rendered as a stub beside a much wider "Read the full
-            review" — what the owner reported.
-
-            A grid, not flex: flex has no way to say "equal main-axis sizes"
-            (`items-stretch` is the CROSS axis, and `flex-1` would blow the
-            pair out to the full card width). `auto-cols-fr` makes every
-            column the same and `sm:w-fit` stops the row spanning the card,
-            so together they resolve each column to the WIDEST button and no
-            further.
-
-            Only when both buttons actually render: an expired offer puts a
-            paragraph where Claim goes, and equal columns would stretch "Read
-            the full review" to the width of that sentence. */}
-        {(offer.terms?.expired || showClaim || offer.casino) && (
-          <div className={`mt-[22px] gap-2.5 ${pairedCtas ? 'grid sm:w-fit sm:grid-flow-col sm:auto-cols-fr sm:items-center' : 'flex flex-col items-stretch sm:flex-row sm:items-center'}`}>
-            {offer.terms?.expired ? (
-              <p className="rounded-[10px] border border-line-soft bg-cream px-4 py-3 text-sm text-fg-2">
-                This offer ended
-                {offer.terms.expires_at ? (
-                  <> on <time dateTime={offer.terms.expires_at}>{offer.terms.expires_at}</time></>
-                ) : null}
-                . It is no longer available to claim.{' '}
-                <Link href="/special-offers" className="text-mint underline underline-offset-4">
-                  See current offers
-                </Link>
-              </p>
-            ) : (
-              // Claim shows whenever the offer HAS a link, whatever bonus type it is filed
-              // under. It used to be the Special Offers type alone, which meant a Free
-              // Spins or Cashback bonus with a perfectly good link rendered no way to
-              // take it.
-              showClaim && (
-                <a href={offer.affiliate_url!} target="_blank" rel="nofollow sponsored noopener" className="inline-flex min-h-[46px] items-center justify-center rounded-[10px] bg-mint px-[22px] text-[15px] font-semibold text-brand-ink transition-colors hover:bg-brand-soft">
-                  {COPY.specialOffers.claim}
-                </a>
-              )
-            )}
-            {offer.casino && (
-              <Link href={`/casinos/${offer.casino.slug}`} className="inline-flex min-h-[46px] items-center justify-center rounded-[10px] border border-line-soft px-[22px] text-[15px] font-semibold text-ink transition-colors hover:border-mint">
-                Read the full review →
-              </Link>
-            )}
-          </div>
+        {/* The bonus headline, confirming under the artwork what the button
+            promised above it. The mockup's "✓ No deposit needed · just register
+            and verify" is this field — an editor's own sentence — and never a
+            claim this page composes. */}
+        {offer.bonuses && (
+          <p className="mx-auto mt-6 flex max-w-[640px] items-center justify-center gap-2.5 rounded-2xl border border-line bg-cream px-5 py-4 text-center text-[17px] font-semibold text-ink">
+            <span aria-hidden className="text-mint">✓</span>
+            {offer.bonuses}
+          </p>
         )}
 
-        <header className="mt-[22px] border-b border-line pb-7">
-          {(offer.bonus_category_name || offer.casino?.name) && (
-            <p className="ng-label !text-mint">{[offer.bonus_category_name, offer.casino?.name].filter(Boolean).join(' · ')}</p>
-          )}
-          <h1 className="mt-2.5 max-w-[22ch] font-display text-[32px] leading-[1.05] text-ink sm:text-[52px]">{offer.title}</h1>
-          <div className="mt-2.5 flex items-center gap-2.5">
-            <Stars rating={offer.rating} />
-            <span className="font-mono text-fg-2">{offer.rating.toFixed(1)}</span>
-          </div>
-        </header>
+        {/* ── CLAIM IT IN 3 STEPS ─────────────────────────────────────────── */}
+        {showClaim && (
+          <section className="mt-12" aria-labelledby="how-to-claim">
+            <h2 id="how-to-claim" className="mb-3.5 font-display text-[32px] text-ink">Claim it in 3 steps</h2>
+            <ol className="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-3" role="list">
+              {steps.map((step, i) => (
+                <li key={step.title} className="rounded-2xl border border-line bg-cream p-5">
+                  <span aria-hidden className="flex h-10 w-10 items-center justify-center rounded-full bg-mint font-mono text-[15px] font-semibold text-brand-ink">{i + 1}</span>
+                  <h3 className="mt-4 font-display text-[19px] text-ink">{step.title}</h3>
+                  <p className="mt-2 text-[15px] leading-[1.6] text-ink">{step.body}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
 
+        {/* ── KEY TERMS ────────────────────────────────────────────────────
+            Unchanged content, given the heading the mockup gives it. */}
+        {hasTerms && offer.terms && (
+          <section className="mt-12" aria-labelledby="key-terms">
+            <h2 id="key-terms" className="mb-3.5 font-display text-[32px] text-ink">Key terms</h2>
+            <BonusTerms terms={offer.terms} />
+          </section>
+        )}
 
-        {/* Below lg the "Before you claim" sheet comes first (order-first), so
-            the wagering requirement is read before the description and the
-            steps; from lg it is the side column. The Claim button no longer
-            lives in it — it sits under the artwork, above the title. */}
-        <div className="mt-10 flex flex-col gap-9 lg:flex-row lg:items-start">
-          <div className="min-w-0 lg:flex-[2_1_520px]">
-            {facts.length > 0 && (
-              <dl className={`mb-[34px] grid gap-px overflow-hidden rounded-[14px] border border-line bg-line ${['', 'sm:grid-cols-1', 'sm:grid-cols-2', 'sm:grid-cols-3'][facts.length]}`}>
-                {facts.map(([label, value]) => (
-                  <div key={label} className="bg-cream p-[18px]">
-                    <dt className="ng-label">{label}</dt>
-                    <dd className={`mt-1.5 font-mono text-xl ${label === 'Bonus' ? 'text-mint' : 'text-ink'}`}>{value}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
+        {offer.description && (
+          <section className="mt-12" aria-labelledby="about-offer">
+            <h2 id="about-offer" className="mb-3.5 font-display text-[32px] text-ink">About this offer</h2>
+            <div className="prose max-w-[68ch] prose-p:text-[17px] prose-p:leading-[1.8] prose-p:text-ink prose-headings:text-ink prose-strong:text-ink prose-li:text-ink prose-a:text-mint" dangerouslySetInnerHTML={{ __html: offer.description }} />
+          </section>
+        )}
 
-            {offer.description && (
-              <>
-                <h2 className="mb-3.5 font-display text-[32px] text-ink">About this offer</h2>
-                <div className="prose max-w-[68ch] prose-p:text-[17px] prose-p:leading-[1.8] prose-p:text-fg-2 prose-headings:text-ink prose-strong:text-ink prose-a:text-mint" dangerouslySetInnerHTML={{ __html: offer.description }} />
-              </>
-            )}
-
-            {showClaim && (
-              <>
-                <h2 className="mb-3.5 mt-[34px] font-display text-[32px] text-ink">How to claim</h2>
-                <ol className="flex flex-col gap-2.5">
-                  {[
-                    `Open ${offer.casino?.name ?? 'the casino'} with the button on this page.`,
-                    'Finish registration and verify your account.',
-                    'Check the wagering and the cashout cap, then claim the offer as the casino describes it.',
-                  ].map((step, i) => (
-                    <li key={step} className="grid grid-cols-[40px_minmax(0,1fr)] items-start gap-3.5 rounded-xl border border-line p-4 text-fg-2">
-                      <span className="font-mono text-lg text-mint">{i + 1}</span>
-                      <span>{step}</span>
-                    </li>
-                  ))}
-                </ol>
-              </>
-            )}
-          </div>
-
-          <aside aria-labelledby="bonus-terms" className="order-first min-w-0 overflow-hidden rounded-2xl border border-line-soft bg-panel lg:sticky lg:top-24 lg:order-none lg:flex-[1_1_300px]">
-            <h2 id="bonus-terms" className="border-b border-dashed border-line-soft px-[18px] py-3.5 font-mono text-xs uppercase tracking-[0.12em] text-amber">Before you claim</h2>
-            {offer.terms && <BonusTerms terms={offer.terms} />}
-            {offer.casino && (
-              <div className="flex justify-between gap-3 border-b border-dashed border-line px-[18px] py-[13px] text-sm">
-                <span className="text-mute">Offer by</span>
-                <b className="font-mono font-medium">{offer.casino.name}</b>
-              </div>
-            )}
-          </aside>
-        </div>
+        {/* The second button of the old pair, as the mockup has it: a link,
+            under the terms it belongs with. */}
+        {offer.casino && (
+          <p className="mt-10">
+            <Link
+              href={`/casinos/${offer.casino.slug}`}
+              className="-my-3 inline-flex min-h-11 items-center py-3 text-[17px] font-semibold text-mint underline underline-offset-4 hover:text-brand-soft"
+            >
+              Read the full {offer.casino.name} review
+            </Link>
+          </p>
+        )}
 
         {moreOffers.length > 0 && offer.bonus_category_slug && (
-          <section className="mt-14" aria-labelledby="more-offers">
+          <section className="mt-12" aria-labelledby="more-offers">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <h2 id="more-offers" className="font-display text-[32px] text-ink">More {offer.bonus_category_name ?? 'offers'}</h2>
               <Link href={`/bonuses/${offer.bonus_category_slug}`} className="inline-flex min-h-11 items-center font-semibold text-mint hover:text-brand-soft">View all →</Link>
@@ -363,8 +414,8 @@ export default async function SpecialOfferDetailPage({ params }: Props) {
                   <Link href={`/special-offers/${o.slug}`} className="flex h-full flex-col gap-1.5 bg-cream p-5 text-ink transition-colors hover:bg-panel">
                     {o.casino?.name && <span className="font-mono text-xs text-mute">{o.casino.name}</span>}
                     <b className="font-semibold">{o.title}</b>
-                    {o.bonuses && <span className="font-semibold text-mint">{o.bonuses}</span>}
-                    <span className="mt-auto pt-2.5 text-sm font-semibold text-mint">Details →</span>
+                    {o.bonuses && <span className="text-sm text-fg-2">{o.bonuses}</span>}
+                    <span className="mt-2 font-mono text-xs text-mint">View offer →</span>
                   </Link>
                 </li>
               ))}
@@ -372,11 +423,15 @@ export default async function SpecialOfferDetailPage({ params }: Props) {
           </section>
         )}
 
-        {/* The 18+ line CLOSES the page (moved here 2026-12-16). It used to sit
-            in the "Before you claim" sheet under the button; the owner asked
-            for it at the foot of the page. Same words — only the position
-            moved. */}
-        <p className="mt-12 text-xs text-mute">18+ · Gamble responsibly. Price the playthrough before you claim.</p>
+
+        {/* The 18+ line CLOSES the page, and names the commission — the
+            mockup's own footnote, and the disclosure an affiliate page owes
+            its reader whether or not a mockup asks for it. */}
+        <p className="mt-10 font-mono text-xs leading-relaxed text-fg-2">
+          <b>18+ only.</b> Gambling can be addictive — set limits and stop when it stops being fun. T&amp;Cs apply;
+          read the full conditions on the operator&apos;s own site before depositing. We earn a commission if you
+          sign up through our links.
+        </p>
       </main>
     </>
   )
