@@ -9,7 +9,18 @@ import Link from 'next/link'
  * aria-hidden so a screen reader announces the destination once. Inlined SVG so it
  * renders instantly, scales crisply and costs no extra request.
  */
-export default function Logo({ className = '' }: { className?: string }) {
+/*
+ * The line under the wordmark, overridable from the admin.
+ *
+ * A DEFAULT rather than a required prop: Logo is rendered twice in the layout
+ * (header and footer) and the two must never drift, and a site whose admin has
+ * set nothing — or whose copy endpoint was unreachable — has to go on showing
+ * this exact string. `tagline={undefined}` therefore lands here, which is what
+ * the layout passes when the field is unset.
+ */
+const DEFAULT_TAGLINE = 'WAGERING MATH'
+
+export default function Logo({ className = '', tagline = DEFAULT_TAGLINE }: { className?: string; tagline?: string }) {
   return (
     <Link
       href="/"
@@ -30,7 +41,7 @@ export default function Logo({ className = '' }: { className?: string }) {
         <span className="font-display text-[23px] text-ink">
           Non<span className="text-mint">gambles</span>
         </span>
-        <span className="mt-1 font-mono text-[11px] tracking-[0.2em] text-mute">WAGERING MATH</span>
+        <span className="mt-1 font-mono text-[11px] tracking-[0.2em] text-mute">{tagline}</span>
       </span>
     </Link>
   )
