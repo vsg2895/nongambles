@@ -405,7 +405,7 @@ export default async function SpecialOfferDetailPage({ params }: Props) {
         {hasTerms && offer.terms && (
           <section className="mt-12" aria-labelledby="key-terms">
             <h2 id="key-terms" className="mb-3.5 font-display text-[32px] text-ink">{copy?.terms_heading ?? 'Key terms'}</h2>
-            <BonusTerms terms={offer.terms} />
+            <BonusTerms terms={offer.terms} copy={copy} />
           </section>
         )}
 
