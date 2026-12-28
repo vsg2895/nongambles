@@ -16,7 +16,7 @@ function OfferCell({ offer }: { offer: SpecialOffer }) {
       {offer.casino?.name && <span className="font-mono text-xs text-mute">{offer.casino.name}</span>}
       <Link href={`/special-offers/${offer.slug}`} className="font-semibold text-ink hover:text-mint">{offer.title}</Link>
       {offer.bonuses && <span className="font-semibold text-mint">{offer.bonuses}</span>}
-      <span className="text-xs tracking-[1px] text-amber" aria-label={`${offer.rating} out of 5`}>
+      <span className="text-xs tracking-[1px] text-amber" aria-label={`Rated ${offer.rating} out of 5`}>
         {'★'.repeat(offer.rating)}<span className="text-line-soft">{'★'.repeat(5 - offer.rating)}</span>
       </span>
       <span className="mt-auto flex gap-4 pt-2.5 text-sm font-semibold">
@@ -74,7 +74,12 @@ export default function BonusTabs({ sections }: { sections: BonusSection[] }) {
             <h3 className="font-display text-[26px] text-ink">
               <Link href={`/bonuses/${section.slug}`} className="hover:text-mint">{section.name}</Link>
             </h3>
-            <p className="text-sm text-mute">{section.description || `${section.offers_count} ${section.offers_count === 1 ? 'offer' : 'offers'} listed`}</p>
+            {/* The count is the TYPE's total; the grid below is capped at the
+                home page's per-type limit, so it says which of the two it is
+                rather than promising four cells and drawing three. */}
+            <p className="text-sm text-mute">{section.description || (section.offers.length < section.offers_count
+              ? `Showing ${section.offers.length} of ${section.offers_count} offers`
+              : `${section.offers_count} ${section.offers_count === 1 ? 'offer' : 'offers'} listed`)}</p>
           </div>
           <ul role="list" className="grid gap-px bg-line md:grid-cols-3">
             {section.offers.map((offer) => <OfferCell key={offer.id} offer={offer} />)}

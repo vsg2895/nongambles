@@ -7,7 +7,7 @@ import type { CasinoWithAttachment } from '@shared/types/casino'
 /** Amber stars; the empty ones in the hairline colour. */
 export function Stars({ rating, className = '' }: { rating: number; className?: string }) {
   return (
-    <span className={`inline-flex tracking-[1px] ${className}`} role="img" aria-label={`${rating} out of 5`}>
+    <span className={`inline-flex tracking-[1px] ${className}`} role="img" aria-label={`Rated ${rating} out of 5`}>
       {Array.from({ length: 5 }, (_, i) => (
         <span key={i} className={i < rating ? 'text-amber' : 'text-line-soft'} aria-hidden>★</span>
       ))}

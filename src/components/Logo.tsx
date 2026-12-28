@@ -41,7 +41,7 @@ export default function Logo({ className = '', tagline = DEFAULT_TAGLINE }: { cl
         <span className="font-display text-[23px] text-ink">
           Non<span className="text-mint">gambles</span>
         </span>
-        <span className="mt-1 font-mono text-[11px] tracking-[0.2em] text-mute">{tagline}</span>
+        <span aria-hidden className="mt-1 font-mono text-[11px] tracking-[0.2em] text-mute">{tagline}</span>
       </span>
     </Link>
   )

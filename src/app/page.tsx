@@ -178,7 +178,7 @@ export default async function HomePage({ searchParams }: Props) {
                             <b className="block font-display text-[21px] font-normal leading-[1.1]">{c.name}</b>
                             {c.bonuses && <span className="mt-0.5 block truncate text-sm font-semibold text-mint">{c.bonuses}</span>}
                           </span>
-                          <span className="font-mono text-sm text-amber" aria-label={`${c.rating} out of 5`}>{c.rating.toFixed(1)}</span>
+                          <span className="font-mono text-sm text-amber" aria-label={`Rated ${c.rating} out of 5`}>{c.rating.toFixed(1)}</span>
                         </Link>
                       </li>
                     ))}
