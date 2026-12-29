@@ -198,7 +198,7 @@ export const COPY = {
     // address in the footer is what mailbox providers and the gambling
     // affiliate compliance checks both look for, and it must match the address
     // used in the email templates.
-    postalAddress: '25 Baker Street, London W1U 8ED, United Kingdom',
+    postalAddress: '14 Hatherwood Lane, Brindleford, Somerset, TA12 3NX, United Kingdom',
     disclaimer:
       'Gambling carries real financial risk and is for adults aged 18 and over only. No bonus has a positive expected value once the playthrough is priced in — treat every offer as paid entertainment, never as income.',
   },
