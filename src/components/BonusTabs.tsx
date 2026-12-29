@@ -22,7 +22,7 @@ function OfferCell({ offer }: { offer: SpecialOffer }) {
       <span className="mt-auto flex gap-4 pt-2.5 text-sm font-semibold">
         <Link href={`/special-offers/${offer.slug}`} aria-label={`Details: ${offer.title}`} className="inline-flex min-h-11 items-center text-mint hover:text-brand-soft">Details →</Link>
         {claimable && (
-          <a href={offer.affiliate_url!} target="_blank" rel="nofollow sponsored noopener" className="inline-flex min-h-11 items-center text-amber hover:text-ink">Claim ↗</a>
+          <a href={offer.affiliate_url!} target="_blank" rel="nofollow sponsored noopener" data-offer-id={offer.id} className="inline-flex min-h-11 items-center text-amber hover:text-ink">Claim ↗</a>
         )}
       </span>
     </li>
