@@ -225,6 +225,13 @@ export default async function SpecialOfferDetailPage({ params }: Props) {
    */
   const copy = offer.page_copy
 
+  /**
+   * The ticked line under the artwork: the offer's own `bonuses` sentence,
+   * unless an admin wrote one for this site or for this casino. Both empty
+   * means the line does not render at all.
+   */
+  const bonusLine = copy?.bonus_line ?? offer.bonuses
+
   const bonusHeadline = (offer.bonuses ?? '')
     .split(/[.·|]/)[0]
     // Everything from here on is a CONDITION, not the prize — "for
@@ -350,6 +357,12 @@ export default async function SpecialOfferDetailPage({ params }: Props) {
               </a>
               <p className="mt-3 font-mono text-xs text-fg-2">{microcopy}</p>
             </>
+          ) : copy?.no_link_note ? (
+            /* An offer with NO affiliate link renders nothing here by
+                default — the page simply has no button. The note appears only
+                once an editor writes one, so wiring this field cannot put a
+                sentence on a page that never had it. */
+            <p className="mx-auto mt-7 max-w-[560px] rounded-[10px] border border-line-soft bg-cream px-4 py-3 text-sm text-fg-2">{copy.no_link_note}</p>
           ) : null}
 
           <p className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm text-ink">
@@ -375,12 +388,14 @@ export default async function SpecialOfferDetailPage({ params }: Props) {
 
         {/* The bonus headline, confirming under the artwork what the button
             promised above it. The mockup's "✓ No deposit needed · just register
-            and verify" is this field — an editor's own sentence — and never a
-            claim this page composes. */}
-        {offer.bonuses && (
+            and verify" is the offer's own `bonuses` field — an editor's
+            sentence — and never a claim this page composes. The admin may
+            rewrite it for this site or this casino (`bonus_line`), which
+            changes this line and nothing else that reads `bonuses`. */}
+        {bonusLine && (
           <p className="mx-auto mt-6 flex max-w-[640px] items-center justify-center gap-2.5 rounded-2xl border border-line bg-cream px-5 py-4 text-center text-[17px] font-semibold text-ink">
             <span aria-hidden className="text-mint">✓</span>
-            {offer.bonuses}
+            {bonusLine}
           </p>
         )}
 
